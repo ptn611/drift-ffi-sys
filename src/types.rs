@@ -154,7 +154,8 @@ pub struct OrderParams {
     pub max_ts: Option<i64>,
     pub trigger_price: Option<u64>,
     pub trigger_condition: OrderTriggerCondition,
-    pub oracle_price_offset: Option<i32>, // price offset from oracle for order (~ +/- 2147 max)
+    pub offset: Option<i32>, // price offset for order (~ +/- 2147 max)
+    pub offset_type: Option<u8>,
     pub auction_duration: Option<u8>,     // specified in slots
     pub auction_start_price: Option<i64>, // specified in price or oracle_price_offset
     pub auction_end_price: Option<i64>,   // specified in price or oracle_price_offset
@@ -176,7 +177,8 @@ impl From<&OrderParams> for drift_program::state::order_params::OrderParams {
             max_ts: value.max_ts,
             trigger_price: value.trigger_price,
             trigger_condition: value.trigger_condition,
-            oracle_price_offset: value.oracle_price_offset,
+            offset: value.offset,
+            offset_type: value.offset_type,
             auction_duration: value.auction_duration,
             auction_start_price: value.auction_start_price,
             auction_end_price: value.auction_end_price,
@@ -200,7 +202,8 @@ impl From<&drift_program::state::order_params::OrderParams> for OrderParams {
             max_ts: value.max_ts,
             trigger_price: value.trigger_price,
             trigger_condition: value.trigger_condition,
-            oracle_price_offset: value.oracle_price_offset,
+            offset: value.offset,
+            offset_type: value.offset_type,
             auction_duration: value.auction_duration,
             auction_start_price: value.auction_start_price,
             auction_end_price: value.auction_end_price,

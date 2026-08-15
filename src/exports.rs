@@ -296,6 +296,7 @@ pub extern "C" fn order_get_limit_price(
     tick_size: u64,
     is_prediction_market: bool,
     pmm_params: Option<ProtectedMakerParams>,
+    anchor: Option<u64>,
 ) -> FfiResult<Option<u64>> {
     to_ffi_result(order.get_limit_price(
         valid_oracle_price,
@@ -304,6 +305,7 @@ pub extern "C" fn order_get_limit_price(
         tick_size,
         is_prediction_market,
         pmm_params,
+        anchor,
     ))
 }
 
