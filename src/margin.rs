@@ -1316,7 +1316,7 @@ mod tests {
                 last_oracle_price: PRICE_PRECISION_I64,
                 ..HistoricalOracleData::default()
             },
-            last_oracle_valid: true,
+            last_oracle_valid: 1,
             ..AMM::default()
         }
     }

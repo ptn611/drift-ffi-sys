@@ -284,7 +284,7 @@ pub extern "C" fn order_calculate_auction_params_for_trigger_order(
 
 #[unsafe(no_mangle)]
 pub extern "C" fn order_is_limit_order(order: &Order) -> bool {
-    order.is_limit_order()
+    order.is_limit_order().unwrap_or(false)
 }
 
 #[unsafe(no_mangle)]
