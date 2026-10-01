@@ -138,6 +138,14 @@ impl MarginCalculation {
 }
 
 /// Same as drift program `OrderParams` but with `C` layout
+///
+/// # ABI — consumer C BẮT BUỘC recompile khi struct này đổi
+///
+/// `trigger_price_type` (+2B) và `callback_rate` (+4B) được **append cuối** struct, nên
+/// field cũ vằng đúng offset cũ: consumer cũ đọc field cũ vẫn đúng, chỉ bỏ qua field mới.
+/// NHƯNG nếu consumer truyền struct **by value** với kích thước cũ, phía Rust sẽ đọc
+/// 6 byte ngoài vùng nhớ ⇒ buffer overflow. Vì vậy: rebuild + relink mọi consumer khi
+/// bump phiên bản; `Option<u8>`/`Option<u16>` zero-init (`None`) là giá trị an toàn.
 #[repr(C)]
 #[derive(Debug)]
 pub struct OrderParams {
@@ -159,6 +167,10 @@ pub struct OrderParams {
     pub auction_duration: Option<u8>,     // specified in slots
     pub auction_start_price: Option<i64>, // specified in price or oracle_price_offset
     pub auction_end_price: Option<i64>,   // specified in price or oracle_price_offset
+    pub trigger_price_type: Option<u8>, // 0=Oracle (default), 1=Last
+    /// Trailing-stop callback in basis points (10–1000 = 0,1%–10%).
+    /// `Option<u16>` mirrors the program's `Option<u16>` wire field.
+    pub callback_rate: Option<u16>,
 }
 
 impl From<&OrderParams> for drift_program::state::order_params::OrderParams {
@@ -182,6 +194,8 @@ impl From<&OrderParams> for drift_program::state::order_params::OrderParams {
             auction_duration: value.auction_duration,
             auction_start_price: value.auction_start_price,
             auction_end_price: value.auction_end_price,
+            trigger_price_type: value.trigger_price_type,
+            callback_rate: value.callback_rate,
         }
     }
 }
@@ -207,6 +221,8 @@ impl From<&drift_program::state::order_params::OrderParams> for OrderParams {
             auction_duration: value.auction_duration,
             auction_start_price: value.auction_start_price,
             auction_end_price: value.auction_end_price,
+            trigger_price_type: value.trigger_price_type,
+            callback_rate: value.callback_rate,
         }
     }
 }

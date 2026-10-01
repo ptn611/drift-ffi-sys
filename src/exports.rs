@@ -85,67 +85,69 @@ pub extern "C" fn math_calculate_margin_requirement_and_total_collateral_and_lia
     accounts: &mut AccountsList,
     margin_context: MarginContextMode,
 ) -> FfiResult<MarginCalculation> {
-    let spot_accounts = accounts
-        .spot_markets
-        .iter_mut()
-        .map(IntoAccountInfo::into_account_info)
-        .collect::<Vec<_>>();
-    let spot_map =
-        SpotMarketMap::load(&Default::default(), &mut spot_accounts.iter().peekable()).unwrap();
+    // V-SWEEP r169: thay panic-calls bang fail-closed Result chain (gamma: extern-C khong duoc panic)
+    let result = (|| -> Result<MarginCalculation, drift_program::error::ErrorCode> {
+        let spot_accounts = accounts
+            .spot_markets
+            .iter_mut()
+            .map(IntoAccountInfo::into_account_info)
+            .collect::<Vec<_>>();
+        let spot_map =
+            SpotMarketMap::load(&Default::default(), &mut spot_accounts.iter().peekable())?;
 
-    let perp_accounts = accounts
-        .perp_markets
-        .iter_mut()
-        .map(IntoAccountInfo::into_account_info)
-        .collect::<Vec<_>>();
-    let perp_map =
-        PerpMarketMap::load(&Default::default(), &mut perp_accounts.iter().peekable()).unwrap();
+        let perp_accounts = accounts
+            .perp_markets
+            .iter_mut()
+            .map(IntoAccountInfo::into_account_info)
+            .collect::<Vec<_>>();
+        let perp_map =
+            PerpMarketMap::load(&Default::default(), &mut perp_accounts.iter().peekable())?;
 
-    let oracle_accounts = accounts
-        .oracles
-        .iter_mut()
-        .map(IntoAccountInfo::into_account_info)
-        .collect::<Vec<_>>();
-    let mut oracle_map = OracleMap::load(
-        &mut oracle_accounts.iter().peekable(),
-        accounts.latest_slot,
-        accounts.oracle_guard_rails,
-    )
-    .unwrap();
+        let oracle_accounts = accounts
+            .oracles
+            .iter_mut()
+            .map(IntoAccountInfo::into_account_info)
+            .collect::<Vec<_>>();
+        let mut oracle_map = OracleMap::load(
+            &mut oracle_accounts.iter().peekable(),
+            accounts.latest_slot,
+            accounts.oracle_guard_rails,
+        )?;
 
-    let margin_calculation = drift_program::math::margin::calculate_margin_requirement_and_total_collateral_and_liability_info(
-        user,
-        &perp_map,
-        &spot_map,
-        &mut oracle_map,
-        margin_context.into(),
-    );
+        let margin_calculation = drift_program::math::margin::calculate_margin_requirement_and_total_collateral_and_liability_info(
+            user,
+            &perp_map,
+            &spot_map,
+            &mut oracle_map,
+            margin_context.into(),
+        );
 
-    // map to ffi compatible u/i128s
-    let m = margin_calculation.map(|m| {
-        let mut isolated_margin_calculations = [IsolatedMarginCalculation::default(); 8];
-        for (idx, (k, v)) in m.isolated_margin_calculations.into_iter().enumerate() {
-            isolated_margin_calculations[idx] = IsolatedMarginCalculation {
-                market_index: k,
-                margin_requirement: v.margin_requirement.into(),
-                total_collateral: v.total_collateral.into(),
-                total_collateral_buffer: v.total_collateral_buffer.into(),
-                margin_requirement_plus_buffer: v.margin_requirement_plus_buffer.into(),
-            };
-        }
-        MarginCalculation {
-            total_collateral: m.total_collateral.into(),
-            margin_requirement: m.margin_requirement.into(),
-            with_perp_isolated_liability: m.with_perp_isolated_liability,
-            with_spot_isolated_liability: m.with_spot_isolated_liability,
-            total_spot_asset_value: m.total_spot_asset_value.into(),
-            total_spot_liability_value: m.total_spot_liability_value.into(),
-            total_perp_liability_value: m.total_perp_liability_value.into(),
-            total_perp_pnl: m.total_perp_pnl.into(),
-            isolated_margin_calculations,
-        }
-    });
-    to_ffi_result(m)
+        // map to ffi compatible u/i128s
+        margin_calculation.map(|m| {
+            let mut isolated_margin_calculations = [IsolatedMarginCalculation::default(); 8];
+            for (idx, (k, v)) in m.isolated_margin_calculations.into_iter().enumerate() {
+                isolated_margin_calculations[idx] = IsolatedMarginCalculation {
+                    market_index: k,
+                    margin_requirement: v.margin_requirement.into(),
+                    total_collateral: v.total_collateral.into(),
+                    total_collateral_buffer: v.total_collateral_buffer.into(),
+                    margin_requirement_plus_buffer: v.margin_requirement_plus_buffer.into(),
+                };
+            }
+            MarginCalculation {
+                total_collateral: m.total_collateral.into(),
+                margin_requirement: m.margin_requirement.into(),
+                with_perp_isolated_liability: m.with_perp_isolated_liability,
+                with_spot_isolated_liability: m.with_spot_isolated_liability,
+                total_spot_asset_value: m.total_spot_asset_value.into(),
+                total_spot_liability_value: m.total_spot_liability_value.into(),
+                total_perp_liability_value: m.total_perp_liability_value.into(),
+                total_perp_pnl: m.total_perp_pnl.into(),
+                isolated_margin_calculations,
+            }
+        })
+    })();
+    to_ffi_result(result)
 }
 
 #[unsafe(no_mangle)]
@@ -207,63 +209,70 @@ pub extern "C" fn orders_place_perp_order<'a>(
     high_leverage_mode_config: Option<&'a AccountInfo<'a>>,
     revenue_share_order: &mut Option<&'a mut RevenueShareOrder>,
 ) -> FfiResult<bool> {
-    let spot_accounts = accounts
-        .spot_markets
-        .iter_mut()
-        .map(IntoAccountInfo::into_account_info)
-        .collect::<Vec<_>>();
-    let spot_map =
-        SpotMarketMap::load(&Default::default(), &mut spot_accounts.iter().peekable()).unwrap();
+    // V-SWEEP r169: fail-closed Result chain thay cho panic-calls
+    let result = (|| -> Result<bool, drift_program::error::ErrorCode> {
+        let spot_accounts = accounts
+            .spot_markets
+            .iter_mut()
+            .map(IntoAccountInfo::into_account_info)
+            .collect::<Vec<_>>();
+        let spot_map =
+            SpotMarketMap::load(&Default::default(), &mut spot_accounts.iter().peekable())?;
 
-    let perp_accounts = accounts
-        .perp_markets
-        .iter_mut()
-        .map(IntoAccountInfo::into_account_info)
-        .collect::<Vec<_>>();
-    let perp_map =
-        PerpMarketMap::load(&Default::default(), &mut perp_accounts.iter().peekable()).unwrap();
+        let perp_accounts = accounts
+            .perp_markets
+            .iter_mut()
+            .map(IntoAccountInfo::into_account_info)
+            .collect::<Vec<_>>();
+        let perp_map =
+            PerpMarketMap::load(&Default::default(), &mut perp_accounts.iter().peekable())?;
 
-    let oracle_accounts = accounts
-        .oracles
-        .iter_mut()
-        .map(IntoAccountInfo::into_account_info)
-        .collect::<Vec<_>>();
-    let mut oracle_map = OracleMap::load(
-        &mut oracle_accounts.iter().peekable(),
-        accounts.latest_slot,
-        accounts.oracle_guard_rails,
-    )
-    .unwrap();
+        let oracle_accounts = accounts
+            .oracles
+            .iter_mut()
+            .map(IntoAccountInfo::into_account_info)
+            .collect::<Vec<_>>();
+        let mut oracle_map = OracleMap::load(
+            &mut oracle_accounts.iter().peekable(),
+            accounts.latest_slot,
+            accounts.oracle_guard_rails,
+        )?;
 
-    // has no epoch info but this is un-required for order placement
-    let local_clock = Clock {
-        slot: accounts.latest_slot,
-        epoch_start_timestamp: 0,
-        epoch: 0,
-        leader_schedule_epoch: 0,
-        unix_timestamp: SystemTime::now()
+        // has no epoch info but this is un-required for order placement
+        let unix_timestamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_secs() as i64,
-    };
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or(0);
+        let local_clock = Clock {
+            slot: accounts.latest_slot,
+            epoch_start_timestamp: 0,
+            epoch: 0,
+            leader_schedule_epoch: 0,
+            unix_timestamp,
+        };
 
-    let hlm_loader = high_leverage_mode_config
-        .map(|x| AccountLoader::try_from_unchecked(&drift_program::ID, x).unwrap());
-    let res = drift_program::controller::orders::place_perp_order(
-        state,
-        &mut user.clone(),
-        user.authority,
-        &perp_map,
-        &spot_map,
-        &mut oracle_map,
-        &hlm_loader,
-        &local_clock,
-        order_params.into(),
-        PlaceOrderOptions::default(),
-        revenue_share_order,
-    );
-
-    to_ffi_result(res.map(|_| true))
+        let hlm_loader = high_leverage_mode_config
+            .map(|x| {
+                AccountLoader::try_from_unchecked(&drift_program::ID, x)
+                    .map_err(|_| drift_program::error::ErrorCode::InvalidUserAccount)
+            })
+            .transpose()?;
+        let res = drift_program::controller::orders::place_perp_order(
+            state,
+            &mut user.clone(),
+            user.authority,
+            &perp_map,
+            &spot_map,
+            &mut oracle_map,
+            &hlm_loader,
+            &local_clock,
+            order_params.into(),
+            PlaceOrderOptions::default(),
+            revenue_share_order,
+        );
+        res.map(|_| true)
+    })();
+    to_ffi_result(result)
 }
 
 #[unsafe(no_mangle)]
