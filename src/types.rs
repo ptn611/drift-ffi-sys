@@ -141,11 +141,9 @@ impl MarginCalculation {
 ///
 /// # ABI — consumer C BẮT BUỘC recompile khi struct này đổi
 ///
-/// `trigger_price_type` (+2B) và `callback_rate` (+4B) được **append cuối** struct, nên
-/// field cũ vằng đúng offset cũ: consumer cũ đọc field cũ vẫn đúng, chỉ bỏ qua field mới.
-/// NHƯNG nếu consumer truyền struct **by value** với kích thước cũ, phía Rust sẽ đọc
-/// 6 byte ngoài vùng nhớ ⇒ buffer overflow. Vì vậy: rebuild + relink mọi consumer khi
-/// bump phiên bản; `Option<u8>`/`Option<u16>` zero-init (`None`) là giá trị an toàn.
+/// `trigger_price_type` (+2B) đã bị loại bỏ khỏi struct (oracle-only trigger) và
+/// `callback_rate` (+4B Option<u16>) nằm tại vị trí field vừa bỏ; consumer cũ phải
+/// rebuild/relink vì offset/kích thước thay đổi (không tương thích ABI cũ).
 #[repr(C)]
 #[derive(Debug)]
 pub struct OrderParams {
