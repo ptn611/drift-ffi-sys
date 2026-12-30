@@ -399,15 +399,6 @@ pub extern "C" fn perp_market_get_mm_oracle_price_data(
     )
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn perp_market_get_trigger_price(
-    market: &PerpMarket,
-    oracle_price: i64,
-    now: i64,
-    use_median_price: bool,
-) -> FfiResult<u64> {
-    to_ffi_result(market.get_trigger_price(oracle_price, now, use_median_price))
-}
 
 #[unsafe(no_mangle)]
 pub extern "C" fn perp_market_get_fallback_price(

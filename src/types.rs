@@ -167,7 +167,6 @@ pub struct OrderParams {
     pub auction_duration: Option<u8>,     // specified in slots
     pub auction_start_price: Option<i64>, // specified in price or oracle_price_offset
     pub auction_end_price: Option<i64>,   // specified in price or oracle_price_offset
-    pub trigger_price_type: Option<u8>, // 0=Oracle (default), 1=Last
     /// Trailing-stop callback in basis points (10–1000 = 0,1%–10%).
     /// `Option<u16>` mirrors the program's `Option<u16>` wire field.
     pub callback_rate: Option<u16>,
@@ -194,7 +193,6 @@ impl From<&OrderParams> for drift_program::state::order_params::OrderParams {
             auction_duration: value.auction_duration,
             auction_start_price: value.auction_start_price,
             auction_end_price: value.auction_end_price,
-            trigger_price_type: value.trigger_price_type,
             callback_rate: value.callback_rate,
         }
     }
@@ -221,7 +219,6 @@ impl From<&drift_program::state::order_params::OrderParams> for OrderParams {
             auction_duration: value.auction_duration,
             auction_start_price: value.auction_start_price,
             auction_end_price: value.auction_end_price,
-            trigger_price_type: value.trigger_price_type,
             callback_rate: value.callback_rate,
         }
     }
