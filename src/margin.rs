@@ -1622,7 +1622,6 @@ mod tests {
             orders: [drift_program::state::user::Order::default(); 32],
             perp_positions: [PerpPosition::default(); 8],
             spot_positions,
-            margin_mode: drift_program::state::user::MarginMode::HighLeverage, // Enable high leverage mode
             ..User::default()
         };
 
